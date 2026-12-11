@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  super_admin
+  operations_admin
+  finance_admin
+  support_admin
+  marketing_admin
+}
+
+enum AdminStatus {
+  ACTIVE
+  INACTIVE
+  INVITED
+}
+
+model AdminUser {
+  id                  String            @id @default(cuid())
+  name                String
+  email               String            @unique
+  mobile              String            @unique
+  passwordHash        String?
+  status              AdminStatus       @default(INVITED)
+  failedLoginAttempts Int               @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  roles            AdminUserRole[]
+  invitationTokens InvitationToken[]
+  refreshTokens    RefreshToken[]
+  auditLogs        AuditLog[]        @relation("AuditActor")
+
+  @@index([status])
+  @@index([email])
+  @@index([mobile])
+}
+
+model AdminUserRole {
+  id          String    @id @default(cuid())
+  adminUserId String
+  role        AdminRole
+
+  adminUser AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@unique([adminUserId, role])
+  @@index([role])
+}
+
+model InvitationToken {
+  id          String    @id @default(cuid())
+  adminUserId String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  adminUser AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId])
+}
+
+model RefreshToken {
+  id          String    @id @default(cuid())
+  adminUserId String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  adminUser AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String
+  reason     String?
+  metadata   Json     @default("{}")
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor AdminUser? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+}
