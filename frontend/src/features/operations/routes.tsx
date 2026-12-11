@@ -6,6 +6,12 @@ import { getAllowedRolesForMenu } from '../../config/roleMenu';
 const OperationsDashboard = lazy(() =>
   import('./OperationsDashboard').then((m) => ({ default: m.OperationsDashboard }))
 );
+const VendorsListPage = lazy(() =>
+  import('./vendors/VendorsListPage').then((m) => ({ default: m.VendorsListPage }))
+);
+const VendorDetailPage = lazy(() =>
+  import('./vendors/VendorDetailPage').then((m) => ({ default: m.VendorDetailPage }))
+);
 const ModulePlaceholderPage = lazy(() =>
   import('../placeholder/ModulePlaceholderPage').then((m) => ({
     default: m.ModulePlaceholderPage,
@@ -18,6 +24,22 @@ export const operationsRoutes: RouteObject[] = [
     element: (
       <RoleGuard allowedRoles={['operations_admin']}>
         <OperationsDashboard />
+      </RoleGuard>
+    ),
+  },
+  {
+    path: 'vendors',
+    element: (
+      <RoleGuard allowedRoles={['operations_admin']}>
+        <VendorsListPage />
+      </RoleGuard>
+    ),
+  },
+  {
+    path: 'vendors/:id',
+    element: (
+      <RoleGuard allowedRoles={['operations_admin']}>
+        <VendorDetailPage />
       </RoleGuard>
     ),
   },
